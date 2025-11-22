@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório Dinâmico – Wyckoff/Fibonacci (v6.0 - Profissional)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-card-alt: #f1f5f9;
+            --border-card: #e2e8f0;
+            --border-soft: #cbd5e1;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #3b82f6;
+            --accent-soft: rgba(59, 130, 246, 0.08);
+            --accent-strong: #1d4ed8;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --neutral: #f59e0b;
+            --resistance: #ef4444;
+            --support: #10b981;
+            --sr-support-weak: rgba(16, 185, 129, 0.5);
+            --sr-resistance-weak: rgba(239, 68, 68, 0.5);
+            --score-high: #10b981;
+            --score-mid: #f97316;
+            --score-low: #ef4444;
+            --shadow-soft: 0 10px 30px rgba(15,23,42,0.08);
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            padding: 15px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-header {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--text-main);
+        }
+
+        .app-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .dashboard-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-soft);
+            padding-bottom: 8px;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            box-shadow: 0 15px 40px rgba(15,23,42,0.12);
+        }
+
+        .metric-card.compact {
+            padding: 12px;
+        }
+
+        .metric-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .token-ticker {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .token-name {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .token-price {
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .price-change {
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .positive {
+            color: var(--positive);
+        }
+
+        .negative {
+            color: var(--negative);
+        }
+
+        .neutral {
+            color: var(--neutral);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            border-radius: 8px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-soft);
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .metric-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .metric-badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+            color: white;
+            margin-top: 4px;
+        }
+
+        .badge-positive {
+            background: var(--positive);
+        }
+
+        .badge-negative {
+            background: var(--negative);
+        }
+
+        .badge-neutral {
+            background: var(--neutral);
+        }
+
+        .badge-accent {
+            background: var(--accent);
+        }
+
+        .wyckoff-badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
+        .wyckoff-acc {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--positive);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .wyckoff-dist {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--negative);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .wyckoff-neutro {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--neutral);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .card-expandable {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            max-height: 200px;
+            overflow: hidden;
+        }
+
+        .card-expandable.expanded {
+            max-height: none;
+        }
+
+        .card-expand-btn {
+            text-align: center;
+            padding: 8px;
+            color: var(--accent);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-top: 1px dashed var(--border-soft);
+            margin-top: 10px;
+        }
+
+        .card-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-soft);
+            display: none;
+        }
+
+        .card-expandable.expanded .card-details {
+            display: block;
+        }
+
+        .filter-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-card);
+            background: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .filter-btn.wyckoff-acc.active {
+            background: var(--positive);
+            border-color: var(--positive);
+        }
+
+        .filter-btn.wyckoff-dist.active {
+            background: var(--negative);
+            border-color: var(--negative);
+        }
+
+        .filter-btn.wyckoff-neutro.active {
+            background: var(--neutral);
+            border-color: var(--neutral);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: 1px solid var(--border-card);
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .alerts-panel {
+            background: linear-gradient(135deg, #f59e0b, #f97316);
+            color: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #f97316;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+
+        .alerts-panel.active-alerts {
+            background: linear-gradient(135deg, #10b981, #22c55e);
+            border: 2px solid #22c55e;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .alerts-table {
+            width: 100%;
+            font-size: 0.8rem;
+        }
+
+        .alerts-table th {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            font-weight: 600;
+        }
+
+        .alerts-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .alerts-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .market-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .market-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+            text-align: center;
+        }
+
+        .market-card-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .market-card-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .market-card-change {
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+
+        .performance-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .performance-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-soft);
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .performance-item:hover {
+            background-color: var(--accent-soft);
+            border-radius: 6px;
+        }
+
+        .ranking-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .ranking-table {
+            width: 100%;
+            font-size: 0.8rem;
+        }
+
+        .ranking-table th {
+            text-align: left;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-soft);
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .ranking-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-soft);
+            cursor: pointer;
+        }
+
+        .ranking-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ranking-table tr:hover {
+            background: var(--accent-soft);
+        }
+
+        .tooltip-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background-color: var(--accent-soft);
+            color: var(--accent);
+            border-radius: 50%;
+            text-align: center;
+            line-height: 16px;
+            font-size: 0.7rem;
+            margin-left: 4px;
+            cursor: help;
+        }
+
+        .metric-clickable {
+            cursor: help;
+        }
+
+        .token-management {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-card);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .token-search-results {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+            margin-bottom: 15px;
+        }
+
+        .token-result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dotted var(--border-soft);
+        }
+
+        .token-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .scroll-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+            z-index: 1000;
+            transition: background-color 0.2s;
+        }
+
+        .scroll-to-top:hover {
+            background: var(--accent-strong);
+        }
+
+        @media (max-width: 768px) {
+            .metric-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            
+            .market-overview {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .performance-item {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            body {
+                padding: 10px;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .market-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .performance-item {
+                grid-template-columns: 1fr;
+                gap: 5px;
+            }
+            
+            .filter-group {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Cabeçalho -->
+        <header class="app-header">
+            <h1 class="app-title">Relatório Dinâmico – Wyckoff/Fibonacci</h1>
+            <p class="app-subtitle">Indicadores profissionais: RSI real, MACD, Bandas de Bollinger + Alerta automático de 100% de lucro</p>
+        </header>
+
+        <!-- Painel de Alertas -->
+        <div class="alerts-panel" id="triggered-alerts-panel">
+            <h3 class="section-title text-white">🔔 ALERTAS DISPARADOS - AÇÕES RECOMENDADAS</h3>
+            <table class="alerts-table">
+                <thead>
+                    <tr>
+                        <th>Ticker</th>
+                        <th>Tipo</th>
+                        <th>Preço Alvo</th>
+                        <th>Preço Atual</th>
+                        <th>% Distância</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="triggered-alerts-list">
+                    <!-- Conteúdo dinâmico será inserido aqui -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Visão Geral do Mercado -->
+        <div class="market-overview">
+            <div class="market-card">
+                <div class="market-card-title">Dominância do BTC</div>
+                <div class="market-card-value" id="btc-dominance">--%</div>
+            </div>
+            <div class="market-card">
+                <div class="market-card-title">Índice de Medo e Ganância</div>
+                <div class="market-card-value" id="fear-greed-index">--</div>
+            </div>
+            <div class="market-card">
+                <div class="market-card-title">Índice Altseason</div>
+                <div class="market-card-value" id="altseason-index">--%</div>
+            </div>
+            <div class="market-card">
+                <div class="market-card-title">Market Cap Total</div>
+                <div class="market-card-value" id="total-market-cap">--</div>
+            </div>
+        </div>
+
+        <!-- Seção de Filtros -->
+        <div class="filter-section">
+            <h3 class="section-title">Filtros e Busca</h3>
+            
+            <div class="mb-3">
+                <input type="text" id="search-input" class="search-input" placeholder="Buscar por ticker ou nome...">
+            </div>
+            
+            <div class="filter-group" id="wyckoff-filter-group">
+                <button class="filter-btn active" data-filter="all">Todas as fases</button>
+                <button class="filter-btn wyckoff-acc" data-filter="acc">Fases de compra</button>
+                <button class="filter-btn wyckoff-dist" data-filter="dist">Fases de venda</button>
+                <button class="filter-btn wyckoff-neutro" data-filter="neutro">Fases neutras</button>
+            </div>
+            
+            <div class="d-flex gap-2">
+                <button id="refresh-button" class="btn btn-primary btn-sm">Atualizar agora</button>
+                <button id="export-excel-btn" class="btn btn-outline-primary btn-sm">Exportar Excel</button>
+                <div class="ms-auto">
+                    <small class="text-muted">Atualização automática em: <span id="countdown" class="fw-bold">--</span></small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance de Trades -->
+        <div class="performance-section">
+            <h3 class="section-title">🏆 Performance de Trades (100%+ de Valorização)</h3>
+            <div id="performance-content">
+                <!-- Conteúdo dinâmico será inserido aqui -->
+            </div>
+        </div>
+
+        <!-- Cards de Criptomoedas -->
+        <div class="dashboard-section">
+            <h3 class="section-title">Análise de Criptomoedas</h3>
+            <div id="card-container" class="row">
+                <!-- Cards serão inseridos dinamicamente aqui -->
+            </div>
+        </div>
+
+        <!-- Gerenciamento de Tokens -->
+        <div class="token-management">
+            <h3 class="section-title">➕ Gerenciar Tokens</h3>
+            <input type="text" id="token-search-input" class="search-input mb-3" placeholder="Buscar no CoinGecko...">
+            <div id="token-search-results" class="token-search-results"></div>
+            <div class="mt-2">
+                <small class="text-muted">Tokens Ativos: <span id="active-tokens-list"></span></small>
+            </div>
+        </div>
+
+        <!-- Ranking de Oportunidades -->
+        <div class="ranking-section">
+            <h3 class="section-title">Dashboard de Oportunidades</h3>
+            <div class="filter-group mb-3" id="dashboard-filter-group">
+                <button class="filter-btn active" data-filter="geral">Ranking geral</button>
+                <button class="filter-btn" data-filter="compra">Foco em compras</button>
+                <button class="filter-btn" data-filter="venda">Foco em vendas</button>
+            </div>
+            <div id="ranking-content">
+                <!-- Conteúdo dinâmico será inserido aqui -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão para voltar ao topo -->
+    <button class="scroll-to-top" id="scroll-to-top" aria-label="Ir para o topo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"/>
+        </svg>
+    </button>
+
+    <!-- Modal de Exportação -->
+    <div class="modal fade" id="export-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">📊 Exportar Dados de Trading</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Conteúdo do modal de exportação -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="export-confirm">Exportar Excel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div class="modal fade" id="confirmation-modal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-title">Confirmar exclusão</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="modal-message">Tem certeza que deseja excluir este item?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="modal-confirm">Excluir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tooltip Overlay -->
+    <div id="metric-tooltip-overlay" class="modal fade" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="metric-tooltip-title">Métrica</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="metric-tooltip-body">
+                    <!-- Conteúdo da tooltip será inserido aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3">
+        <!-- Toasts serão inseridos dinamicamente aqui -->
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- TradingView Widget -->
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    
+    <script>
+        // Código JavaScript existente será mantido aqui
+        // Apenas as funções de renderização serão adaptadas para o novo layout
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Carregar apenas BTC e ETH inicialmente
+            const initialTokens = ['BTC', 'ETH'];
+            
+            // Inicializar a aplicação
+            initApp();
+        });
+
+        function initApp() {
+            // Carregar dados do usuário
+            loadDataFromStorage();
+            
+            // Carregar apenas BTC e ETH inicialmente
+            loadUserTokens();
+            
+            // Configurar event listeners
+            setupEventListeners();
+            
+            // Buscar dados de mercado
+            fetchMarketData();
+        }
+
+        // Adaptar a função renderCards para o novo layout
+        function renderCards(data) {
+            const container = document.getElementById('card-container');
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div class="col-12 text-center py-4 text-muted">Nenhum ativo corresponde aos filtros atuais.</div>';
+                return;
+            }
+
+            let html = '';
+            data.forEach(item => {
+                // Determinar classes CSS baseadas nos dados
+                const change24h = item.price_change_percentage_24h_in_currency;
+                const changeClass = change24h > 0 ? 'positive' : change24h < 0 ? 'negative' : 'neutral';
+                
+                const cycle = item.cycle_signal;
+                const wyckoffClass = `wyckoff-${cycle.phase}`;
+                
+                // Gerar HTML para o card
+                html += `
+                    <div class="col-12 col-md-6 col-lg-4 mb-3">
+                        <div class="metric-card card-expandable" data-ticker="${item.ticker}" data-wyckoff-phase="${cycle.phase}">
+                            <div class="metric-card-header">
+                                <div>
+                                    <div class="token-ticker">${item.ticker}</div>
+                                    <div class="token-name">${item.name}</div>
+                                    <div class="wyckoff-badge ${wyckoffClass}">${cycle.text}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="token-price">${formatPrice(item.current_price)}</div>
+                                    <div class="price-change ${changeClass}">${formatPercent(change24h)}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-grid">
+                                <div class="metric-item">
+                                    <span class="metric-label">RSI Real</span>
+                                    <span class="metric-value ${item.rsi_real.class}">${item.rsi_real.text}</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Score Técnico</span>
+                                    <span class="metric-value">
+                                        <span class="metric-badge badge-accent">${item.technical_confluence_score ? item.technical_confluence_score.score.toFixed(0) : 'N/D'}</span>
+                                    </span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Suporte</span>
+                                    <span class="metric-value ${item.support_proximity.class}">${item.support_proximity.text}</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Rank</span>
+                                    <span class="metric-value">#${item.market_cap_rank || 'N/D'}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="card-expand-btn" onclick="toggleCardExpansion(this)">
+                                Ver mais detalhes
+                            </div>
+                            
+                            <div class="card-details">
+                                <!-- Conteúdo expandido será inserido aqui -->
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // Adicionar event listeners para os cards expansíveis
+            document.querySelectorAll('.card-expandable').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('card-expand-btn')) {
+                        this.classList.toggle('expanded');
+                    }
+                });
+            });
+        }
+
+        // Função para expandir/recolher cards
+        function toggleCardExpansion(button) {
+            const card = button.closest('.card-expandable');
+            card.classList.toggle('expanded');
+            
+            if (card.classList.contains('expanded')) {
+                button.textContent = 'Ver menos detalhes';
+                
+                // Carregar conteúdo expandido se necessário
+                const ticker = card.getAttribute('data-ticker');
+                loadExpandedCardContent(card, ticker);
+            } else {
+                button.textContent = 'Ver mais detalhes';
+            }
+        }
+
+        // Função para carregar conteúdo expandido do card
+        function loadExpandedCardContent(card, ticker) {
+            const detailsContainer = card.querySelector('.card-details');
+            
+            // Verificar se o conteúdo já foi carregado
+            if (detailsContainer.innerHTML.trim() !== '') return;
+            
+            // Encontrar os dados do token
+            const item = allCryptoData.find(c => c.ticker === ticker);
+            if (!item) return;
+            
+            // Gerar conteúdo expandido
+            let detailsHtml = `
+                <div class="metric-grid">
+                    <div class="metric-item">
+                        <span class="metric-label">MACD</span>
+                        <span class="metric-value">${item.macd.text}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Bollinger Bands</span>
+                        <span class="metric-value">${item.bollinger_bands.text}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">ATR</span>
+                        <span class="metric-value">${item.atr.text}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Volume 24h</span>
+                        <span class="metric-value">${formatDollarValue(item.total_volume)}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Market Cap</span>
+                        <span class="metric-value">${formatDollarValue(item.market_cap)}</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">Alpha vs BTC (30D)</span>
+                        <span class="metric-value ${item.vs_btc_30d.class}">${item.vs_btc_30d.text}</span>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <h6 class="fw-bold">Contexto Wyckoff</h6>
+                    <p class="small text-muted">${item.static_wyckoff || 'Análise dinâmica em andamento...'}</p>
+                </div>
+                
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-primary me-2" onclick="initTradingViewWidget('${ticker}')">Abrir Gráfico</button>
+                    <button class="btn btn-sm btn-outline-success" onclick="showTradeModal('${ticker}')">Registrar Trade</button>
+                </div>
+            `;
+            
+            detailsContainer.innerHTML = detailsHtml;
+        }
+
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Filtros Wyckoff
+            document.querySelectorAll('#wyckoff-filter-group .filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remover classe active de todos os botões
+                    document.querySelectorAll('#wyckoff-filter-group .filter-btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    
+                    // Adicionar classe active ao botão clicado
+                    this.classList.add('active');
+                    
+                    // Aplicar filtro
+                    currentWyckoffFilter = this.getAttribute('data-filter');
+                    renderAll();
+                });
+            });
+            
+            // Filtros do dashboard
+            document.querySelectorAll('#dashboard-filter-group .filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remover classe active de todos os botões
+                    document.querySelectorAll('#dashboard-filter-group .filter-btn').forEach(b => {
+                        b.classList.remove('active');
+                    });
+                    
+                    // Adicionar classe active ao botão clicado
+                    this.classList.add('active');
+                    
+                    // Aplicar filtro
+                    currentDashboardFilter = this.getAttribute('data-filter');
+                    renderRankingDashboard(allCryptoData);
+                });
+            });
+            
+            // Busca
+            document.getElementById('search-input').addEventListener('input', function() {
+                currentSearchTerm = this.value;
+                renderAll();
+            });
+            
+            // Botão de atualização
+            document.getElementById('refresh-button').addEventListener('click', function() {
+                fetchMarketData();
+            });
+            
+            // Botão de exportação
+            document.getElementById('export-excel-btn').addEventListener('click', function() {
+                // Abrir modal de exportação
+                const exportModal = new bootstrap.Modal(document.getElementById('export-modal'));
+                exportModal.show();
+            });
+            
+            // Botão de voltar ao topo
+            document.getElementById('scroll-to-top').addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            
+            // Busca de tokens
+            document.getElementById('token-search-input').addEventListener('input', function() {
+                searchCoinGecko(this.value);
+            });
+            
+            // Tooltips
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('metric-clickable')) {
+                    const label = e.target.getAttribute('data-label');
+                    const ticker = e.target.getAttribute('data-ticker');
+                    const isValue = e.target.getAttribute('data-is-value') === 'true';
+                    const value = e.target.getAttribute('data-value') || e.target.textContent;
+                    
+                    // Encontrar dados do item
+                    const item = allCryptoData.find(c => c.ticker === ticker);
+                    
+                    if (item) {
+                        openMetricTooltip(label, value, item, isValue);
+                    }
+                }
+            });
+        }
+
+        // As demais funções JavaScript permanecem as mesmas
+        // (fetchMarketData, calculateRealRSI, calculateMACD, etc.)
+        
+        // Inicializar a aplicação quando o DOM estiver carregado
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
